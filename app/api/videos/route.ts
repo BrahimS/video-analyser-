@@ -7,6 +7,7 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { NextRequest, NextResponse } from "next/server";
 import { config } from "@/lib/config";
 import { createJob } from "@/lib/db";
+import { runPipeline } from "@/lib/pipeline";
 import { ensureStorage, uploadPath } from "@/lib/storage";
 import { validateUpload } from "@/lib/validation/upload";
 
@@ -48,6 +49,10 @@ export async function POST(req: NextRequest) {
     mimeType: file.type,
     sizeBytes: file.size,
   });
+
+  // Fire-and-forget: this assumes a long-running Node server (next dev /
+  // next start). On serverless this must move to a queue + worker.
+  void runPipeline(job.id);
 
   return NextResponse.json({ job }, { status: 201 });
 }
