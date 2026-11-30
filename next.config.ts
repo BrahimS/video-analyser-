@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   compiler: {
     styledComponents: true,
   },
-  serverExternalPackages: ["ffmpeg-static"],
+  serverExternalPackages: ["ffmpeg-static", "@huggingface/transformers"],
 };
 
 export default nextConfig;

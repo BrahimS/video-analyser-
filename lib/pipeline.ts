@@ -48,7 +48,8 @@ export async function runPipeline(jobId: string, stages = defaultStages()): Prom
     await updateJob(jobId, { status: "extracting" });
     try {
       await stages.extractAudio(video, audio);
-    } catch {
+    } catch (err) {
+      console.error(`[pipeline ${jobId}] extract failed:`, err);
       return fail("extract");
     }
 
@@ -56,7 +57,8 @@ export async function runPipeline(jobId: string, stages = defaultStages()): Prom
     let transcriptOut: { transcript: Transcript; provider: string; mock: boolean };
     try {
       transcriptOut = await stages.transcribe(audio);
-    } catch {
+    } catch (err) {
+      console.error(`[pipeline ${jobId}] transcribe failed:`, err);
       return fail("transcribe");
     }
 
@@ -64,7 +66,8 @@ export async function runPipeline(jobId: string, stages = defaultStages()): Prom
     let summaryOut: { summary: string; provider: string; mock: boolean };
     try {
       summaryOut = await stages.summarize(transcriptOut.transcript);
-    } catch {
+    } catch (err) {
+      console.error(`[pipeline ${jobId}] summarize failed:`, err);
       return fail("summarize");
     }
 
@@ -78,7 +81,8 @@ export async function runPipeline(jobId: string, stages = defaultStages()): Prom
         mock: transcriptOut.mock || summaryOut.mock,
       },
     });
-  } catch {
+  } catch (err) {
+    console.error(`[pipeline ${jobId}] pipeline failed:`, err);
     return fail("unknown");
   }
 }
