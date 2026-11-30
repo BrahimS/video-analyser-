@@ -1,22 +1,29 @@
 import { extractiveSummaryProvider } from "./extractive";
 import { mockTranscriptionProvider } from "./mock";
+import { openaiTranscriptionProvider } from "./openai-transcription";
 import type { SummaryProvider } from "./summary";
 import type { TranscriptionProvider } from "./transcription";
 
-// Real providers (OpenAI Whisper, LLM summary) are added behind these env
-// selectors in follow-up issues; built-ins keep the app runnable meanwhile.
+function explicit(kind: "transcription" | "summary"): string | undefined {
+  return (
+    process.env[kind === "transcription" ? "TRANSCRIPTION_PROVIDER" : "SUMMARY_PROVIDER"] ??
+    process.env.AI_PROVIDER
+  );
+}
+
 export function getTranscriptionProvider(): TranscriptionProvider {
-  switch (process.env.TRANSCRIPTION_PROVIDER ?? process.env.AI_PROVIDER ?? "mock") {
-    default:
-      return mockTranscriptionProvider;
+  const wanted = explicit("transcription");
+  if (wanted === "openai") {
+    if (!process.env.OPENAI_API_KEY) throw new Error("provider_not_configured");
+    return openaiTranscriptionProvider;
   }
+  if (wanted === "mock") return mockTranscriptionProvider;
+  // Unset: use OpenAI when a key is present, otherwise the honest mock.
+  return process.env.OPENAI_API_KEY ? openaiTranscriptionProvider : mockTranscriptionProvider;
 }
 
 export function getSummaryProvider(): SummaryProvider {
-  switch (process.env.SUMMARY_PROVIDER ?? process.env.AI_PROVIDER ?? "extractive") {
-    case "mock":
-      return extractiveSummaryProvider;
-    default:
-      return extractiveSummaryProvider;
-  }
+  // The LLM-backed provider lands in the summary issue; the real extractive
+  // fallback covers every selection meanwhile.
+  return extractiveSummaryProvider;
 }
