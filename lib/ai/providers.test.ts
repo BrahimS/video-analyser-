@@ -85,6 +85,27 @@ describe("huggingface selection", () => {
   });
 });
 
+describe("local (offline) selection", () => {
+  it("selects local providers with no token required", () => {
+    process.env.AI_PROVIDER = "local";
+    expect(getTranscriptionProvider().name).toBe("local-whisper");
+    expect(getSummaryProvider().name).toBe("local-bart");
+  });
+
+  it("supports the offline alias and wins over tokens", () => {
+    process.env.HF_TOKEN = "hf_test";
+    process.env.OPENAI_API_KEY = "sk-test";
+    process.env.TRANSCRIPTION_PROVIDER = "offline";
+    process.env.SUMMARY_PROVIDER = "local";
+    expect(getTranscriptionProvider().name).toBe("local-whisper");
+    expect(getSummaryProvider().name).toBe("local-bart");
+  });
+
+  it("does not auto-select local without an explicit choice", () => {
+    expect(getTranscriptionProvider().name).toBe("mock");
+  });
+});
+
 describe("mockTranscriptionProvider", () => {
   it("returns a labelled demo transcript for a real file", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "va-mock-"));

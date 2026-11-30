@@ -8,7 +8,7 @@ Upload a video → audio extraction → transcription → summary.
 - **Next.js 16** (App Router, route handlers) + TypeScript strict
 - **styled-components** (SSR registry) — UI in French, all strings in `lib/i18n/fr.ts`
 - **ffmpeg-static** for audio extraction (no global ffmpeg needed)
-- **Hugging Face** Inference (Whisper + BART, free models) or **OpenAI** — optional, honest fallbacks ship by default
+- **Local inference** (transformers.js ONNX — Whisper + BART, fully offline) or **Hugging Face** / **OpenAI** cloud APIs — optional, honest fallbacks ship by default
 - **Zod** for every stored record (`lib/validation/`), **Vitest** for tests
 
 ## Getting started
@@ -23,8 +23,12 @@ returns a clearly-labelled sample and the summary uses a real, offline
 extractive algorithm. Set `HF_TOKEN` (free, see `.env.example`) for real
 analysis via Hugging Face — providers switch automatically, or pin them via
 `TRANSCRIPTION_PROVIDER` / `SUMMARY_PROVIDER` / `AI_PROVIDER`
-(`hf` | `openai` | `mock`/`extractive`). Auto-selection order: HF → OpenAI →
-built-ins.
+(`hf` | `openai` | `local` | `mock`/`extractive`). Auto-selection order:
+HF → OpenAI → built-ins; `local` is explicit opt-in only — it downloads
+~hundreds of MB of ONNX weights on first use (cached afterwards, then fully
+offline — zero API calls). Local inference runs on the WASM ONNX backend
+(onnxruntime-web aliased over onnxruntime-node in package.json `overrides`),
+so it works on any platform including older macOS.
 
 ## How it works
 
@@ -56,6 +60,10 @@ See `.env.example`. All secrets are server-side only.
   transcribe stage.
 - HF routed inference depends on your account's free quota/credits — cold
   models get one bounded 503 retry, then the job fails honestly.
+- `local` is CPU/WASM inference: whisper-tiny on a multi-minute video is
+  workable but not fast; pick `LOCAL_ASR_MODEL` up (whisper-base/small) for
+  accuracy at ~linear cost. First run of each model stalls the stage while
+  weights download.
 
 ## Tests
 
