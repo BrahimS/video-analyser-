@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import ffmpegPath from "ffmpeg-static";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { decodeWav } from "./local";
+import { decodeWav } from "../../scripts/local-infer.mjs";
 
 const run = promisify(execFile);
 let dir: string;
