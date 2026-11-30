@@ -8,9 +8,7 @@ export const fr = {
     selectFile: "Choisir un fichier",
     submit: "Analyser la vidéo",
     uploading: "Téléversement…",
-    maxSize: (maxMb: number) => `Taille maximum : ${maxMb} Mo`,
     invalidType: "Format non pris en charge. Choisissez un fichier vidéo.",
-    tooLarge: (maxMb: number) => `Fichier trop lourd (maximum ${maxMb} Mo).`,
   },
   job: {
     status: {

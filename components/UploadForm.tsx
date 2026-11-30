@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import styled, { css } from "styled-components";
-import { ACCEPTED_VIDEO_EXTENSIONS as ACCEPT, DEFAULT_MAX_UPLOAD_MB as MAX_MB } from "@/lib/constants";
+import { ACCEPTED_VIDEO_EXTENSIONS as ACCEPT } from "@/lib/constants";
 import { messages } from "@/lib/i18n";
 import { extensionOf } from "@/lib/validation/upload";
 
@@ -48,19 +48,11 @@ const ErrorText = styled.p`
   `}
 `;
 
-const Hint = styled.p`
-  ${({ theme }) => css`
-    color: ${theme.colors.muted};
-    font-size: 13px;
-    margin-top: 8px;
-  `}
-`;
 
 function clientError(file: File): string | null {
   const ext = extensionOf(file.name);
   const okExt = ["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(ext);
   if (!okExt) return messages.upload.invalidType;
-  if (file.size > MAX_MB * 1024 * 1024) return messages.upload.tooLarge(MAX_MB);
   return null;
 }
 
@@ -90,11 +82,7 @@ export default function UploadForm() {
       if (!res.ok) {
         const { error: code } = await res.json().catch(() => ({ error: "" }));
         setError(
-          code === "invalid_type"
-            ? messages.upload.invalidType
-            : code === "invalid_size"
-              ? messages.upload.tooLarge(MAX_MB)
-              : messages.errors.generic,
+          code === "invalid_type" ? messages.upload.invalidType : messages.errors.generic,
         );
         return;
       }
@@ -130,7 +118,6 @@ export default function UploadForm() {
           onChange={(e) => pick(e.target.files?.[0] ?? null)}
         />
         {file ? file.name : messages.upload.dropzone}
-        <Hint>{messages.upload.maxSize(MAX_MB)}</Hint>
       </Drop>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       <Button onClick={submit} disabled={!file || busy}>
