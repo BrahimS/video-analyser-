@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./globals.css";
 import Providers from "./registry";
 import { messages } from "@/lib/i18n";
 
