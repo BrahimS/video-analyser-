@@ -1,5 +1,6 @@
 import { extractiveSummaryProvider } from "./extractive";
 import { mockTranscriptionProvider } from "./mock";
+import { openaiSummaryProvider } from "./openai-summary";
 import { openaiTranscriptionProvider } from "./openai-transcription";
 import type { SummaryProvider } from "./summary";
 import type { TranscriptionProvider } from "./transcription";
@@ -23,7 +24,11 @@ export function getTranscriptionProvider(): TranscriptionProvider {
 }
 
 export function getSummaryProvider(): SummaryProvider {
-  // The LLM-backed provider lands in the summary issue; the real extractive
-  // fallback covers every selection meanwhile.
-  return extractiveSummaryProvider;
+  const wanted = explicit("summary");
+  if (wanted === "openai") {
+    if (!process.env.OPENAI_API_KEY) throw new Error("provider_not_configured");
+    return openaiSummaryProvider;
+  }
+  if (wanted === "mock" || wanted === "extractive") return extractiveSummaryProvider;
+  return process.env.OPENAI_API_KEY ? openaiSummaryProvider : extractiveSummaryProvider;
 }

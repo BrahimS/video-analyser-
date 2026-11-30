@@ -70,3 +70,21 @@ describe("mockTranscriptionProvider", () => {
     }
   });
 });
+
+describe("getSummaryProvider selection", () => {
+  it("uses OpenAI automatically when a key is present", () => {
+    process.env.OPENAI_API_KEY = "sk-test";
+    expect(getSummaryProvider().name).toBe("openai-chat");
+  });
+
+  it("honours an explicit extractive selection even with a key", () => {
+    process.env.OPENAI_API_KEY = "sk-test";
+    process.env.SUMMARY_PROVIDER = "extractive";
+    expect(getSummaryProvider().name).toBe("extractive");
+  });
+
+  it("throws when openai is requested without a key", () => {
+    process.env.SUMMARY_PROVIDER = "openai";
+    expect(() => getSummaryProvider()).toThrow("provider_not_configured");
+  });
+});
