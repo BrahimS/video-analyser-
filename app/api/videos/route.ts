@@ -5,7 +5,6 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { NextRequest, NextResponse } from "next/server";
-import { config } from "@/lib/config";
 import { createJob } from "@/lib/db";
 import { runPipeline } from "@/lib/pipeline";
 import { ensureStorage, uploadPath } from "@/lib/storage";
@@ -21,11 +20,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "missing_file" }, { status: 400 });
   }
 
-  const maxBytes = config.maxUploadMb * 1024 * 1024;
-  const verdict = validateUpload(
-    { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
-    maxBytes,
-  );
+  const verdict = validateUpload({
+    fileName: file.name,
+    mimeType: file.type,
+    sizeBytes: file.size,
+  });
   if (!verdict.ok) {
     return NextResponse.json({ error: `invalid_${verdict.reason}` }, { status: 400 });
   }

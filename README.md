@@ -26,7 +26,7 @@ analysis — providers switch automatically, or pin them via
 
 ## How it works
 
-1. `POST /api/videos` validates (extension + MIME, `MAX_UPLOAD_MB`) and streams
+1. `POST /api/videos` validates (extension + MIME, no size limit) and streams
    the file to `data/uploads/`, then creates a job record.
 2. `lib/pipeline.ts` drives the job: `uploaded → extracting → transcribing →
    summarizing → done` (or `failed` with a machine-readable error code).

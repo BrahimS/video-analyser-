@@ -19,21 +19,16 @@ export const uploadInputSchema = z.object({
 
 export type UploadValidation =
   | { ok: true; extension: (typeof ALLOWED_EXTENSIONS)[number] }
-  | { ok: false; reason: "type" | "size" };
+  | { ok: false; reason: "type" };
 
 export function extensionOf(fileName: string): string {
   const dot = fileName.lastIndexOf(".");
   return dot === -1 ? "" : fileName.slice(dot + 1).toLowerCase();
 }
 
-export function validateUpload(
-  input: z.input<typeof uploadInputSchema>,
-  maxBytes: number,
-): UploadValidation {
+export function validateUpload(input: z.input<typeof uploadInputSchema>): UploadValidation {
   const parsed = uploadInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "type" };
-
-  if (parsed.data.sizeBytes > maxBytes) return { ok: false, reason: "size" };
 
   const ext = extensionOf(parsed.data.fileName);
   if (!ALLOWED_EXTENSIONS.includes(ext as (typeof ALLOWED_EXTENSIONS)[number])) {
