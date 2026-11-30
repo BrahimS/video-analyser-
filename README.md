@@ -26,9 +26,11 @@ analysis via Hugging Face — providers switch automatically, or pin them via
 (`hf` | `openai` | `local` | `mock`/`extractive`). Auto-selection order:
 HF → OpenAI → built-ins; `local` is explicit opt-in only — it downloads
 ~hundreds of MB of ONNX weights on first use (cached afterwards, then fully
-offline — zero API calls). Local inference runs on the WASM ONNX backend
-(onnxruntime-web aliased over onnxruntime-node in package.json `overrides`),
-so it works on any platform including older macOS.
+offline — zero API calls). Inference runs in a spawned child process
+(`scripts/local-infer.mjs`) so the server event loop stays responsive, on
+the WASM ONNX backend (onnxruntime-web aliased over onnxruntime-node in
+package.json `overrides`), so it works on any platform including older macOS.
+`TRANSFORMERS_CACHE` overrides the model cache directory.
 
 ## How it works
 

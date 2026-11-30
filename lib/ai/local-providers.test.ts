@@ -3,28 +3,29 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./local", async (importOriginal) => {
-  const original = await importOriginal<typeof import("./local")>();
-  return { ...original, getPipeline: vi.fn() };
-});
+vi.mock("./local", () => ({
+  localTranscribe: vi.fn(),
+  localSummarize: vi.fn(),
+}));
 
-import { getPipeline } from "./local";
+import { localSummarize, localTranscribe } from "./local";
 import { localSummaryProvider } from "./local-summary";
 import { localTranscriptionProvider } from "./local-transcription";
 
 afterEach(() => {
-  vi.mocked(getPipeline).mockReset();
+  vi.mocked(localTranscribe).mockReset();
+  vi.mocked(localSummarize).mockReset();
 });
 
 describe("localTranscriptionProvider", () => {
   it("maps pipeline chunks to timestamped segments", async () => {
-    vi.mocked(getPipeline).mockResolvedValue(async () => ({
+    vi.mocked(localTranscribe).mockResolvedValue({
       text: "bonjour monde",
       chunks: [
         { text: " bonjour ", timestamp: [0, 1.2] },
         { text: " monde ", timestamp: [1.2, 2.4] },
       ],
-    }));
+    });
     const dir = await mkdtemp(path.join(tmpdir(), "va-local-"));
     try {
       // minimal valid 16-bit PCM WAV header + a few silent samples
@@ -42,11 +43,7 @@ describe("localTranscriptionProvider", () => {
         { start: 0, end: 1.2, text: "bonjour" },
         { start: 1.2, end: 2.4, text: "monde" },
       ]);
-      expect(getPipeline).toHaveBeenCalledWith(
-        "automatic-speech-recognition",
-        "onnx-community/whisper-tiny",
-        { dtype: "q8" },
-      );
+      expect(localTranscribe).toHaveBeenCalledWith(file, undefined);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -55,17 +52,13 @@ describe("localTranscriptionProvider", () => {
 
 describe("localSummaryProvider", () => {
   it("returns the summary text", async () => {
-    vi.mocked(getPipeline).mockResolvedValue(async () => [
+    vi.mocked(localSummarize).mockResolvedValue([
       { summary_text: "  Résumé local. " },
     ]);
     const out = await localSummaryProvider.summarize({
       segments: [{ start: 0, end: 1, text: "contenu" }],
     });
     expect(out).toBe("Résumé local.");
-    expect(getPipeline).toHaveBeenCalledWith(
-      "summarization",
-      "Xenova/distilbart-cnn-6-6",
-      { dtype: "q8" },
-    );
+    expect(localSummarize).toHaveBeenCalledWith("contenu", undefined);
   });
 });

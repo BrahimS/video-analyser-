@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import type { Transcript } from "@/lib/validation/job";
-import { decodeWav, getPipeline } from "./local";
+import { localTranscribe } from "./local";
 import type { TranscriptionProvider } from "./transcription";
 
 const asrResultSchema = z.object({
@@ -20,14 +19,8 @@ export const localTranscriptionProvider: TranscriptionProvider = {
   name: "local-whisper",
   mock: false,
   async transcribe(audioPath: string): Promise<Transcript> {
-    const transcribe = await getPipeline(
-      "automatic-speech-recognition",
-      process.env.LOCAL_ASR_MODEL ?? "onnx-community/whisper-tiny",
-      { dtype: "q8" },
-    );
-    const audio = decodeWav(await readFile(audioPath));
     const res = asrResultSchema.parse(
-      await transcribe(audio, { chunk_length_s: 30, return_timestamps: true }),
+      await localTranscribe(audioPath, process.env.LOCAL_ASR_MODEL),
     );
 
     const segments =
