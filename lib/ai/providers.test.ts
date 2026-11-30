@@ -10,6 +10,7 @@ const ENV_KEYS = [
   "SUMMARY_PROVIDER",
   "AI_PROVIDER",
   "OPENAI_API_KEY",
+  "HF_TOKEN",
 ] as const;
 
 let saved: Record<string, string | undefined>;
@@ -53,6 +54,34 @@ describe("getTranscriptionProvider", () => {
 describe("getSummaryProvider", () => {
   it("returns the extractive fallback", () => {
     expect(getSummaryProvider().name).toBe("extractive");
+  });
+});
+
+describe("huggingface selection", () => {
+  it("prefers HF providers when only HF_TOKEN is set", () => {
+    process.env.HF_TOKEN = "hf_test";
+    expect(getTranscriptionProvider().name).toBe("hf-whisper");
+    expect(getSummaryProvider().name).toBe("hf-bart");
+  });
+
+  it("prefers HF over OpenAI when both tokens exist", () => {
+    process.env.HF_TOKEN = "hf_test";
+    process.env.OPENAI_API_KEY = "sk-test";
+    expect(getTranscriptionProvider().name).toBe("hf-whisper");
+  });
+
+  it("supports the huggingface alias and per-stage overrides", () => {
+    process.env.HF_TOKEN = "hf_test";
+    process.env.TRANSCRIPTION_PROVIDER = "huggingface";
+    process.env.SUMMARY_PROVIDER = "extractive";
+    expect(getTranscriptionProvider().name).toBe("hf-whisper");
+    expect(getSummaryProvider().name).toBe("extractive");
+  });
+
+  it("throws when hf is requested without a token", () => {
+    process.env.AI_PROVIDER = "hf";
+    expect(() => getTranscriptionProvider()).toThrow("provider_not_configured");
+    expect(() => getSummaryProvider()).toThrow("provider_not_configured");
   });
 });
 
