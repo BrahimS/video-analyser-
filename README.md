@@ -8,7 +8,7 @@ Upload a video → audio extraction → transcription → summary.
 - **Next.js 16** (App Router, route handlers) + TypeScript strict
 - **styled-components** (SSR registry) — UI in French, all strings in `lib/i18n/fr.ts`
 - **ffmpeg-static** for audio extraction (no global ffmpeg needed)
-- **OpenAI** Whisper + chat for real analysis — optional, honest fallbacks ship by default
+- **Hugging Face** Inference (Whisper + BART, free models) or **OpenAI** — optional, honest fallbacks ship by default
 - **Zod** for every stored record (`lib/validation/`), **Vitest** for tests
 
 ## Getting started
@@ -20,9 +20,11 @@ npm run dev   # http://localhost:3000
 
 With **zero configuration** the app runs in demo mode: the mock transcription
 returns a clearly-labelled sample and the summary uses a real, offline
-extractive algorithm. Set `OPENAI_API_KEY` (see `.env.example`) for real
-analysis — providers switch automatically, or pin them via
-`TRANSCRIPTION_PROVIDER` / `SUMMARY_PROVIDER` / `AI_PROVIDER`.
+extractive algorithm. Set `HF_TOKEN` (free, see `.env.example`) for real
+analysis via Hugging Face — providers switch automatically, or pin them via
+`TRANSCRIPTION_PROVIDER` / `SUMMARY_PROVIDER` / `AI_PROVIDER`
+(`hf` | `openai` | `mock`/`extractive`). Auto-selection order: HF → OpenAI →
+built-ins.
 
 ## How it works
 
@@ -52,6 +54,8 @@ See `.env.example`. All secrets are server-side only.
 - No authentication — add auth before exposing beyond local/trusted use.
 - Whisper API limits audio to ~25 MB; very large uploads will fail at the
   transcribe stage.
+- HF routed inference depends on your account's free quota/credits — cold
+  models get one bounded 503 retry, then the job fails honestly.
 
 ## Tests
 
