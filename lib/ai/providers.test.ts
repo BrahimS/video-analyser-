@@ -1,0 +1,72 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getSummaryProvider, getTranscriptionProvider } from "./index";
+import { mockTranscriptionProvider } from "./mock";
+
+const ENV_KEYS = [
+  "TRANSCRIPTION_PROVIDER",
+  "SUMMARY_PROVIDER",
+  "AI_PROVIDER",
+  "OPENAI_API_KEY",
+] as const;
+
+let saved: Record<string, string | undefined>;
+
+beforeEach(() => {
+  saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
+  for (const k of ENV_KEYS) delete process.env[k];
+});
+
+afterEach(() => {
+  for (const k of ENV_KEYS) {
+    if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+});
+
+describe("getTranscriptionProvider", () => {
+  it("defaults to the mock with no configuration", () => {
+    expect(getTranscriptionProvider().name).toBe("mock");
+    expect(getTranscriptionProvider().mock).toBe(true);
+  });
+
+  it("uses OpenAI automatically when a key is present", () => {
+    process.env.OPENAI_API_KEY = "sk-test";
+    expect(getTranscriptionProvider().name).toBe("openai-whisper");
+    expect(getTranscriptionProvider().mock).toBe(false);
+  });
+
+  it("honours an explicit mock selection even with a key", () => {
+    process.env.OPENAI_API_KEY = "sk-test";
+    process.env.TRANSCRIPTION_PROVIDER = "mock";
+    expect(getTranscriptionProvider().name).toBe("mock");
+  });
+
+  it("throws when openai is requested without a key", () => {
+    process.env.TRANSCRIPTION_PROVIDER = "openai";
+    expect(() => getTranscriptionProvider()).toThrow("provider_not_configured");
+  });
+});
+
+describe("getSummaryProvider", () => {
+  it("returns the extractive fallback", () => {
+    expect(getSummaryProvider().name).toBe("extractive");
+  });
+});
+
+describe("mockTranscriptionProvider", () => {
+  it("returns a labelled demo transcript for a real file", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "va-mock-"));
+    try {
+      const audio = path.join(dir, "a.wav");
+      await writeFile(audio, "RIFF-demo");
+      const t = await mockTranscriptionProvider.transcribe(audio);
+      expect(t.segments.length).toBeGreaterThan(0);
+      expect(t.segments[0].text).toContain("démonstration");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
